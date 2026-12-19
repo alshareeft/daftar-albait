@@ -93,6 +93,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .mh b{display:block;font-size:17px;font-weight:600}
 .mh small{display:block;color:var(--mute);font-size:13px}
 .mh small.on{color:var(--acc)}
+.nx{margin-top:12px;font-size:14px;background:var(--field);border-radius:12px;padding:8px 12px}
+.nx.due{background:light-dark(#fdecd9,#3a2412);color:light-dark(#a24b00,#ffb36b);font-weight:600}
+.co{margin-top:10px;font-size:13px;color:var(--mute);position:relative;padding-bottom:8px}
+.co i{position:absolute;inset-inline-start:0;bottom:0;height:4px;border-radius:4px;background:var(--acc)}
+.co::after{content:"";position:absolute;inset-inline:0;bottom:0;height:4px;border-radius:4px;background:var(--line);z-index:-1}
+.co{z-index:0;isolation:isolate}
 .mrow{display:flex;gap:8px;margin-top:12px}
 .mrow input{flex:1;border:0;background:var(--field);border-radius:14px;padding:0 12px;font-size:17px;direction:ltr;min-height:50px}
 .mrow button{flex:none;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;padding:0 18px;min-height:50px}
@@ -154,6 +160,11 @@ details.set summary{font-weight:600;cursor:pointer;min-height:30px}
 .set label{display:block;font-size:13px;color:var(--mute);margin-top:12px}
 .set input{width:100%;border:0;background:var(--field);border-radius:12px;padding:12px;font-size:16px;margin-top:4px}
 .set p{font-size:13px;color:var(--mute);margin:12px 0 0}
+.ms{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+.ms h4{margin:10px 0 0;font-size:15px}
+.g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bk{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bk button,.bk .rs{flex:1;display:grid;place-items:center;text-align:center;border:1px solid var(--line);background:var(--field);border-radius:12px;min-height:46px;font-size:14px;padding:0 10px;cursor:pointer;color:var(--ink);margin:0}
 #sync{font-size:12px;color:var(--mute);text-align:center;margin:14px 0 20px}
 </style>
   <div class="bar">
@@ -162,10 +173,10 @@ details.set summary{font-weight:600;cursor:pointer;min-height:30px}
   </div>
   <div id="hist"></div>
   <details class="set">
-    <summary>أسماء الأدوية</summary>
-    <label for="mn1">الدواء الأول</label><input id="mn1" autocomplete="off">
-    <label for="mn2">الدواء الثاني</label><input id="mn2" autocomplete="off">
-    <p>تُحسب المدة لكل قراءة من آخر جرعة سُجّلت قبلها خلال ٢٤ ساعة. يحفظ الاسم تلقائيا.</p>
+    <summary>الأدوية والنسخ الاحتياطي</summary>
+    <div id="medSet"></div>
+    <p>تُحسب المدة لكل قراءة من آخر جرعة سُجّلت قبلها خلال ٢٤ ساعة. تبدأ أيام العلاج من أول جرعة مسجلة. التعديل يحفظ تلقائيا.</p>
+    <div class="bk"><button id="xl2">تصدير نسخة Excel</button><label class="rs">استرجاع من ملف Excel<input type="file" id="imp" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
   </details>
   <div id="sync"></div>
 </div>
@@ -192,7 +203,9 @@ nav a.on{color:var(--band2)}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LK='bp-log-v1',WIN=1440;
-const S={readings:[],doses:[],meds:[{id:'m1',name:'الدواء الأول'},{id:'m2',name:'الدواء الثاني'}]};
+const DEF=[{id:'m1',name:'ترانديت 100 ملغ',sub:'لابيتالول',dose:'حبتان',every:12,days:10},{id:'m2',name:'الدواء الثاني',sub:'',dose:'',every:0,days:0}];
+const S={readings:[],doses:[],meds:DEF.map(m=>({...m}))};
+function migrate(){if(S.meds[0]&&S.meds[0].name==='الدواء الأول')S.meds[0]={...DEF[0],id:S.meds[0].id};S.meds.forEach((m,i)=>{for(const k of ['sub','dose','every','days'])if(m[k]==null)m[k]=DEF[i]?.[k]??''})}
 let db=null,atEdited=false,seg='bp';
 
 /* ---------- helpers ---------- */
@@ -224,6 +237,7 @@ function afterDose(r,mid){const d=S.doses.filter(x=>x.med===mid&&x.at<=r.at).sor
 /* ---------- storage: claude db when hosted in Claude, else this device ---------- */
 function cache(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
 try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c){S.readings=c.readings||[];S.doses=c.doses||[];if(c.meds?.length)S.meds=c.meds}}catch(e){}
+migrate();
 async function put(col,o){cache();if(db)try{await db.doc(col+'/'+o.id).set(o)}catch(e){toast('تعذّر الحفظ السحابي، البيانات محفوظة على الجهاز')}}
 async function del(col,id){cache();if(db)try{await db.doc(col+'/'+id).delete()}catch(e){toast('تعذّر الحذف السحابي')}}
 async function putMeds(){cache();if(db)try{await db.doc('settings/meds').set({list:S.meds})}catch(e){}}
@@ -237,7 +251,7 @@ if(inClaude){
     const fail=()=>{sync.textContent='تعذّر الاتصال بالسحابة، البيانات محفوظة محليا'};
     d.collection('readings').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;S.readings=s.docs.map(x=>x.data());cache();renderAll()},fail);
     d.collection('doses').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;S.doses=s.docs.map(x=>x.data());cache();renderAll()},fail);
-    d.doc('settings/meds').onSnapshot(s=>{if(s.exists){const l=s.data().list;if(l?.length){S.meds=l.map(m=>({...m}));cache();fillNames();renderAll()}}},fail);
+    d.doc('settings/meds').onSnapshot(s=>{if(s.exists){const l=s.data().list;if(l?.length){S.meds=l.map(m=>({...m}));migrate();cache();fillNames();renderAll()}}},fail);
   });
 }
 
@@ -289,8 +303,13 @@ function renderMeds(){
     const ld=S.doses.filter(x=>x.med===m.id).sort((a,b)=>b.at-a.at)[0];
     const mins=ld?(Date.now()-ld.at)/60000:null;
     const st=ld?`آخر جرعة ${rel(ld.at)} ${fTime(ld.at)}${mins<=WIN?'، قبل '+dur(mins):''}`:'لم تسجَّل جرعة بعد';
+    const plan=[m.sub,m.dose&&m.every?`${m.dose} كل ${m.every} ساعة`:m.dose,m.days?`لمدة ${m.days} أيام`:''].filter(Boolean).join('، ');
+    let nx='',co='';
+    if(ld&&+m.every){const n=ld.at+m.every*36e5,left=(n-Date.now())/6e4;nx=left>0?`<div class="nx">الجرعة القادمة ${rel(n)} ${fTime(n)}، بعد ${dur(left)}</div>`:`<div class="nx due">حان موعد الجرعة منذ ${dur(-left)}</div>`}
+    if(+m.days){const f=S.doses.filter(x=>x.med===m.id).sort((a,b)=>a.at-b.at)[0];if(f){const d0=new Date(f.at);d0.setHours(0,0,0,0);const dn=Math.floor((Date.now()-d0)/864e5)+1;
+      co=dn<=m.days?`<div class="co"><span>اليوم ${dn} من ${m.days}</span><i style="width:${Math.round(dn/m.days*100)}%"></i></div>`:`<div class="co"><span>اكتملت مدة العلاج (${m.days} أيام)</span><i style="width:100%"></i></div>`}}
     return `<div class="med"><div class="mh"><div class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.6 8.6l4.8 6.8"/></svg></div>
-      <div><b>${esc(m.name)}</b><small class="${ld&&mins<=WIN?'on':''}">${st}</small></div></div>
+      <div><b>${esc(m.name)}</b>${plan?`<small>${esc(plan)}</small>`:''}<small class="${ld&&mins<=WIN?'on':''}">${st}</small></div></div>${nx}${co}
       <div class="mrow"><input type="datetime-local" data-t="${esc(m.id)}" value="${toLocal(new Date())}" aria-label="وقت جرعة ${esc(m.name)}"><button data-dose="${esc(m.id)}">سجّل الجرعة</button></div></div>`}).join('');
 }
 $('medList').addEventListener('click',e=>{const b=e.target.closest('[data-dose]');if(!b)return;
@@ -344,13 +363,19 @@ function draw(){
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 /* ---------- settings ---------- */
-function fillNames(){['mn1','mn2'].forEach((id,i)=>{if(document.activeElement!==$(id))$(id).value=S.meds[i]?.name||''})}
-let nt;['mn1','mn2'].forEach((id,i)=>$(id).addEventListener('input',e=>{S.meds[i].name=e.target.value.trim()||(i?'الدواء الثاني':'الدواء الأول');renderMeds();renderList();clearTimeout(nt);nt=setTimeout(putMeds,600)}));
+const FL=[['name','اسم الدواء','text'],['sub','المادة الفعالة','text'],['dose','الجرعة','text'],['every','كل (ساعة)','numeric'],['days','المدة (أيام)','numeric']];
+function fillNames(){if(document.activeElement?.closest?.('#medSet'))return;
+  $('medSet').innerHTML=S.meds.map((m,i)=>`<div class="ms"><h4>الدواء ${i?'الثاني':'الأول'}</h4>
+    <label>${FL[0][1]}<input data-i="${i}" data-k="name" value="${esc(m.name)}" autocomplete="off"></label>
+    <label>${FL[1][1]}<input data-i="${i}" data-k="sub" value="${esc(m.sub)}" autocomplete="off"></label>
+    <div class="g2">${FL.slice(2).map(([k,l,t])=>`<label>${l}<input data-i="${i}" data-k="${k}" value="${esc(m[k]||'')}" ${t==='numeric'?'inputmode="numeric"':''} autocomplete="off"></label>`).join('')}</div></div>`).join('')}
+let nt;$('medSet').addEventListener('input',e=>{const el=e.target,m=S.meds[+el.dataset.i],k=el.dataset.k;if(!m)return;
+  let v=el.value.trim();if(k==='every'||k==='days'){num(el);v=+el.value||0}if(k==='name'&&!v)v=+el.dataset.i?'الدواء الثاني':'الدواء الأول';m[k]=v;
+  renderMeds();renderList();clearTimeout(nt);nt=setTimeout(putMeds,600)});
 
 /* ---------- Excel export ---------- */
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-$('xl').addEventListener('click',async()=>{
-  const btn=$('xl');btn.disabled=true;
+async function exportXL(btn){btn.disabled=true;
   try{
     await loadXLSX();
     const hd=['التاريخ','اليوم','الوقت','الانقباضي','الانبساطي','النبض','التصنيف'];
@@ -363,6 +388,8 @@ $('xl').addEventListener('click',async()=>{
     const ws2=XLSX.utils.aoa_to_sheet(ds);ws2['!cols']=[{wch:14},{wch:12},{wch:12},{wch:22}];
     const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
     XLSX.utils.book_append_sheet(wb,ws,'قراءات الضغط');XLSX.utils.book_append_sheet(wb,ws2,'سجل الأدوية');
+    const bk=[['النوع','المعرف','الوقت','الانقباضي','الانبساطي','النبض','الدواء'],...S.readings.map(r=>['r',r.id,r.at,r.sys,r.dia,r.pulse??'','']),...S.doses.map(d=>['d',d.id,d.at,'','','',d.med]),['m','meds',0,'','','',JSON.stringify(S.meds)]];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(bk),'نسخة احتياطية');
     const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     const d=new Date(),name=`سجل الضغط ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`;
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -372,6 +399,20 @@ $('xl').addEventListener('click',async()=>{
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('جُهّز ملف Excel')}
   }catch(e){toast('تعذّر التصدير، تأكد من الاتصال بالإنترنت')}
   btn.disabled=false;
+}
+$('xl').addEventListener('click',e=>exportXL(e.currentTarget));$('xl2').addEventListener('click',e=>exportXL(e.currentTarget));
+$('imp').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const sh=wb.Sheets['نسخة احتياطية'];
+    if(!sh){toast('هذا الملف لا يحتوي نسخة احتياطية من التطبيق');return}
+    const rows=XLSX.utils.sheet_to_json(sh,{header:1}).slice(1);let nr=0,nd=0;
+    const hasR=new Set(S.readings.map(r=>r.id)),hasD=new Set(S.doses.map(d=>d.id));
+    for(const [t,id,at,sy,di,pu,md] of rows){
+      if(t==='r'&&id&&!hasR.has(String(id))){const r={id:String(id),at:+at,sys:+sy,dia:+di,pulse:pu===''||pu==null?null:+pu};if(r.at&&r.sys&&r.dia){S.readings.push(r);put('readings',r);nr++}}
+      else if(t==='d'&&id&&!hasD.has(String(id))){const d={id:String(id),at:+at,med:String(md)};if(d.at){S.doses.push(d);put('doses',d);nd++}}
+      else if(t==='m'){try{const l=JSON.parse(md);if(Array.isArray(l)&&l.length){S.meds=l;migrate();putMeds()}}catch(_){}}
+    }
+    cache();fillNames();renderAll();toast(`استُرجعت ${nr} قراءة و${nd} جرعة`);
+  }catch(err){toast('تعذّر قراءة الملف')}
 });
 
 addEventListener('claude:export',e=>e.detail?.setRows?.('#hist',[...S.readings].sort((a,b)=>b.at-a.at).map(r=>{const o={'التاريخ':fDate(r.at),'الوقت':fTime(r.at),'القراءة':r.sys+'/'+r.dia,'النبض':r.pulse??''};S.meds.forEach(m=>{const a=afterDose(r,m.id);o['بعد '+m.name]=a?dur(a.m):''});return o})));
