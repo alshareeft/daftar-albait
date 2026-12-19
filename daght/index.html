@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سجل الضغط</title>
+<meta name="claude:search" content="تطبيق جوال عربي لتسجيل قراءات ضغط الدم يدويا مع تسجيل وقت أخذ كل دواء بالدقيقة. يحسب تلقائيا كم مضى على الجرعة عند كل قياس، ويعرض مؤشرا نصف دائري ملونا للقراءة، وسجلا للضغط وسجلا للأدوية مع تصدير إلى ملف Excel. يشبه تطبيق صحة الآيفون أو دفتر متابعة الضغط المنزلي.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الضغط">
+<meta name="theme-color" content="#6e1220">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f0ef,#0f0a0b);--card:light-dark(#fff,#1c1416);--ink:light-dark(#1c1214,#f4ecee);--mute:light-dark(#7c6c70,#a8979b);--line:light-dark(#ebe3e4,#33262a);--band:#6e1220;--band2:#8c1b2c;--bandink:#fff4f5;--acc:light-dark(#0b7d77,#41c6be);--field:light-dark(#f6f1f1,#271d20);--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Readex Pro",-apple-system,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + var(--sab))}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.page{display:none}.page.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1: MEASURE ============ -->
+<style>
+.hero{background:var(--band);color:var(--bandink);padding:calc(14px + var(--sat)) 0 92px;border-radius:0 0 34px 34px}
+.top{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.top h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}
+.pill{display:flex;align-items:center;gap:6px;background:#ffffff1f;border-radius:999px;padding:4px 6px 4px 12px}
+.pill input{background:none;border:0;color:var(--bandink);font-size:16px;direction:ltr;max-width:230px;color-scheme:dark}
+.pill svg{flex:none;opacity:.8}
+#gauge{display:block;width:100%;max-width:340px;margin:10px auto 0;height:auto}
+#gauge text{font-family:inherit}
+.glabel{text-align:center;font-size:15px;margin-top:-6px;min-height:24px;opacity:.95}
+</style>
+<section class="page on" id="p-home">
+<div class="hero">
+  <div class="wrap">
+    <div class="top">
+      <h1>قياس جديد</h1>
+      <label class="pill" title="يعبّأ تلقائيا"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><input type="datetime-local" id="at" aria-label="تاريخ ووقت القياس"></label>
+    </div>
+    <svg id="gauge" viewBox="0 0 300 168" aria-hidden="true"></svg>
+    <div class="glabel" id="cat">اكتب القراءة بالأسفل</div>
+  </div>
+</div>
+
+<style>
+.entry{background:var(--card);border-radius:28px;margin-top:-74px;padding:20px 18px 18px;box-shadow:0 18px 40px -24px #4a0a1499;position:relative}
+.bp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:6px;direction:ltr}
+.bp label{display:block;text-align:center;font-size:14px;color:var(--mute);margin-bottom:2px}
+.bp input{width:100%;text-align:center;font-size:72px;font-weight:600;line-height:1;letter-spacing:-2px;border:0;background:var(--field);border-radius:20px;padding:14px 0 12px;font-variant-numeric:tabular-nums;caret-color:var(--band2)}
+.bp input::placeholder{color:var(--line)}
+.bp input:focus{outline:2px solid var(--band2);outline-offset:0}
+.bp .sl{font-size:52px;font-weight:300;color:var(--mute);padding-bottom:14px}
+.unit{text-align:center;font-size:13px;color:var(--mute);margin:6px 0 0}
+.pulse{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;background:var(--field);border-radius:16px;padding:6px 6px 6px 14px}
+.pulse span{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
+.pulse input{width:96px;text-align:center;font-size:24px;font-weight:600;border:0;background:var(--card);border-radius:12px;padding:8px}
+.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;border:0;border-radius:18px;background:var(--band);color:var(--bandink);font-size:19px;font-weight:600;padding:16px;min-height:60px;transition:transform .12s,opacity .2s}
+.save:active{transform:scale(.98)}
+.save:disabled{opacity:.35}
+</style>
+<div class="wrap">
+  <div class="entry">
+    <div class="bp">
+      <div><label for="sys">الانقباضي</label><input id="sys" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="120" autocomplete="off" enterkeyhint="next"></div>
+      <div class="sl">/</div>
+      <div><label for="dia">الانبساطي</label><input id="dia" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="80" autocomplete="off" enterkeyhint="next"></div>
+    </div>
+    <p class="unit">ملم زئبق</p>
+    <label class="pulse"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>النبض (اختياري)</span><input id="pul" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="—" autocomplete="off" enterkeyhint="done"></label>
+    <button class="save" id="save" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>حفظ القراءة</button>
+  </div>
+</div>
+
+<style>
+.medsec{margin-top:30px}
+.medsec h2{font-size:21px;margin:0 0 4px;font-weight:600}
+.medsec>p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.med{background:var(--card);border-radius:22px;padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+.mh{display:flex;align-items:center;gap:12px}
+.mi{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:light-dark(#e3f3f2,#14302e);color:var(--acc)}
+.mh b{display:block;font-size:17px;font-weight:600}
+.mh small{display:block;color:var(--mute);font-size:13px}
+.mh small.on{color:var(--acc)}
+.mrow{display:flex;gap:8px;margin-top:12px}
+.mrow input{flex:1;border:0;background:var(--field);border-radius:14px;padding:0 12px;font-size:17px;direction:ltr;min-height:50px}
+.mrow button{flex:none;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;padding:0 18px;min-height:50px}
+</style>
+<div class="wrap medsec">
+  <h2>الدواء</h2>
+  <p>سجّل الجرعة لحظة أخذها، أو عدّل الساعة بالضبط قبل الحفظ.</p>
+  <div id="medList"></div>
+</div>
+</section>
+
+<!-- ============ PAGE 2: LOG ============ -->
+<style>
+.lhead{padding:calc(18px + var(--sat)) 0 6px}
+.lhead h1{margin:0;font-size:34px;line-height:1.05;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{background:var(--card);border-radius:18px;padding:12px;border:1px solid var(--line)}
+.stats small{display:block;font-size:12px;color:var(--mute)}
+.stats b{display:block;font-size:22px;font-weight:600;line-height:1.3}
+.stats i{font-style:normal;font-size:12px;color:var(--mute)}
+#chart{direction:ltr;width:100%;height:180px;display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;flex:none}
+</style>
+<section class="page" id="p-log">
+<div class="wrap">
+  <div class="lhead">
+    <h1>السجل</h1>
+    <div class="stats">
+      <div><small>آخر قراءة</small><b class="n" id="lastV">—</b><i id="lastT"></i></div>
+      <div><small>متوسط ٧ أيام</small><b class="n" id="avgV">—</b><i id="avgT"></i></div>
+      <div><small>عدد القراءات</small><b class="n" id="cntV">0</b><i id="cntT"></i></div>
+    </div>
+  </div>
+  <svg id="chart" role="img" aria-label="منحنى آخر القراءات"></svg>
+  <div class="legend"><span><span class="dot" style="background:var(--band2)"></span>الانقباضي</span><span><span class="dot" style="background:var(--acc)"></span>الانبساطي</span><span>الخطان المتقطعان ١٢٠ و٨٠</span></div>
+
+<style>
+.bar{display:flex;gap:10px;align-items:center;margin-top:22px}
+.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--field);border-radius:14px;padding:3px}
+.seg button{border:0;background:none;border-radius:11px;min-height:40px;font-size:15px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 4px #0000001f}
+.xl{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:14px;background:light-dark(#e3f1e7,#163021);color:light-dark(#17703a,#6fd394);font-weight:600;padding:0 14px;min-height:46px;font-size:15px}
+.day h3{font-size:14px;color:var(--mute);font-weight:500;margin:18px 4px 8px}
+.list{background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.rd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
+.rd:last-child{border-bottom:0}
+.rd .v{font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
+.rd .c{font-size:14px;display:flex;align-items:center}
+.rd .t{font-size:13px;color:var(--mute)}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;border-radius:999px;padding:4px 10px;background:var(--field);color:var(--mute)}
+.chip.on{background:light-dark(#e3f3f2,#14302e);color:var(--acc)}
+.del{border:0;background:none;color:var(--mute);min-width:44px;min-height:44px;border-radius:12px;display:grid;place-items:center}
+.del.arm{background:#c62828;color:#fff;font-size:13px;padding:0 10px}
+.empty{color:var(--mute);text-align:center;padding:28px 12px;border:1.5px dashed var(--line);border-radius:20px;margin-top:16px}
+details.set{margin:28px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+details.set summary{font-weight:600;cursor:pointer;min-height:30px}
+.set label{display:block;font-size:13px;color:var(--mute);margin-top:12px}
+.set input{width:100%;border:0;background:var(--field);border-radius:12px;padding:12px;font-size:16px;margin-top:4px}
+.set p{font-size:13px;color:var(--mute);margin:12px 0 0}
+#sync{font-size:12px;color:var(--mute);text-align:center;margin:14px 0 20px}
+</style>
+  <div class="bar">
+    <div class="seg" role="tablist"><button class="on" data-seg="bp" role="tab">قراءات الضغط</button><button data-seg="med" role="tab">الأدوية</button></div>
+    <button class="xl" id="xl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>Excel</button>
+  </div>
+  <div id="hist"></div>
+  <details class="set">
+    <summary>أسماء الأدوية</summary>
+    <label for="mn1">الدواء الأول</label><input id="mn1" autocomplete="off">
+    <label for="mn2">الدواء الثاني</label><input id="mn2" autocomplete="off">
+    <p>تُحسب المدة لكل قراءة من آخر جرعة سُجّلت قبلها خلال ٢٤ ساعة. يحفظ الاسم تلقائيا.</p>
+  </details>
+  <div id="sync"></div>
+</div>
+</section>
+
+<!-- ============ TAB BAR ============ -->
+<style>
+nav{position:fixed;inset-inline:0;bottom:0;z-index:5;background:light-dark(#ffffffe6,#1c1416e6);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--mute);text-decoration:none;font-size:12px;min-height:56px}
+nav a.on{color:var(--band2)}
+:root:not([data-theme=light]) nav a.on{color:light-dark(var(--band2),#ff8a99)}
+.toast{position:fixed;inset-inline:16px;bottom:calc(92px + var(--sab));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:none}
+</style>
+<nav aria-label="التبويبات"><div>
+  <a href="#home" data-tab="home" class="on"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/><path d="M7.5 12h2.5l1.2-2.5 1.8 4 1.2-1.5h2.3"/></svg>القياس</a>
+  <a href="#log" data-tab="log"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>السجل</a>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LK='bp-log-v1',WIN=1440;
+const S={readings:[],doses:[],meds:[{id:'m1',name:'الدواء الأول'},{id:'m2',name:'الدواء الثاني'}]};
+let db=null,atEdited=false,seg='bp';
+
+/* ---------- helpers ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fromLocal=s=>{const [a,b]=s.split('T');const [y,m,d]=a.split('-').map(Number);const [h,mi]=(b||'0:0').split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()};
+const F=(o)=>new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn',o);
+const fDay=t=>F({weekday:'long',day:'numeric',month:'long'}).format(t);
+const fDate=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fDM=t=>{const d=new Date(t);return `${d.getDate()}/${d.getMonth()+1}`};
+const fTime=t=>F({hour:'numeric',minute:'2-digit'}).format(t);
+const dayKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`};
+const rel=t=>{const k=dayKey(t),n=Date.now();return k===dayKey(n)?'اليوم':k===dayKey(n-864e5)?'أمس':fDay(t)};
+const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?`${h} س${r?' و'+r+' د':''}`:`${r} د`};
+const hhmm=m=>{m=Math.round(m);return `${Math.floor(m/60)}:${pad(m%60)}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const medName=id=>S.meds.find(m=>m.id===id)?.name||'دواء';
+
+function cat(s,d){
+  if(s>180||d>120)return{l:'أزمة ضغط، اطلب المساعدة إن صاحبتها أعراض',c:'#8e24aa'};
+  if(s>=140||d>=90)return{l:'مرتفع، المرحلة الثانية',c:'#d32f2f'};
+  if(s>=130||d>=80)return{l:'مرتفع، المرحلة الأولى',c:'#f57c00'};
+  if(s>=120)return{l:'أعلى من الطبيعي',c:'#e0b100'};
+  if(s<90||d<60)return{l:'منخفض',c:'#1e88e5'};
+  return{l:'طبيعي',c:'#2e9d4f'};
+}
+function afterDose(r,mid){const d=S.doses.filter(x=>x.med===mid&&x.at<=r.at).sort((a,b)=>b.at-a.at)[0];if(!d)return null;const m=(r.at-d.at)/60000;return m<=WIN?{at:d.at,m}:null}
+
+/* ---------- storage: claude db when hosted in Claude, else this device ---------- */
+function cache(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c){S.readings=c.readings||[];S.doses=c.doses||[];if(c.meds?.length)S.meds=c.meds}}catch(e){}
+async function put(col,o){cache();if(db)try{await db.doc(col+'/'+o.id).set(o)}catch(e){toast('تعذّر الحفظ السحابي، البيانات محفوظة على الجهاز')}}
+async function del(col,id){cache();if(db)try{await db.doc(col+'/'+id).delete()}catch(e){toast('تعذّر الحذف السحابي')}}
+async function putMeds(){cache();if(db)try{await db.doc('settings/meds').set({list:S.meds})}catch(e){}}
+const sync=$('sync'),inClaude=!!window.claude?.use;
+sync.textContent=inClaude?'جارٍ الاتصال بالحفظ السحابي…':'البيانات محفوظة على هذا الجهاز. صدّر ملف Excel دوريا كنسخة احتياطية.';
+if(inClaude){
+  const tmo=setTimeout(()=>{if(!db)sync.textContent='الحفظ على هذا الجهاز فقط حاليا'},10000);
+  window.claude.use('db').then(d=>{clearTimeout(tmo);db=d;
+    if(!d){sync.textContent='الحفظ على هذا الجهاز فقط حاليا';return}
+    sync.textContent='محفوظ سحابيا ومتزامن بين أجهزتك';
+    const fail=()=>{sync.textContent='تعذّر الاتصال بالسحابة، البيانات محفوظة محليا'};
+    d.collection('readings').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;S.readings=s.docs.map(x=>x.data());cache();renderAll()},fail);
+    d.collection('doses').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;S.doses=s.docs.map(x=>x.data());cache();renderAll()},fail);
+    d.doc('settings/meds').onSnapshot(s=>{if(s.exists){const l=s.data().list;if(l?.length){S.meds=l.map(m=>({...m}));cache();fillNames();renderAll()}}},fail);
+  });
+}
+
+/* ---------- tabs ---------- */
+function route(){const t=location.hash==='#log'?'log':'home';
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.tab===t));
+  if(t==='log'){renderLog();scrollTo(0,0)}}
+addEventListener('hashchange',route);
+
+/* ---------- gauge ---------- */
+const G=$('gauge'),GC={x:150,y:150,r:118},MIN=70,MAX=200;
+const ang=v=>Math.PI*(1-(Math.min(MAX,Math.max(MIN,v))-MIN)/(MAX-MIN));
+const pt=(a,r)=>[GC.x+r*Math.cos(a),GC.y-r*Math.sin(a)];
+function arc(a1,a2,r){const [x1,y1]=pt(a1,r),[x2,y2]=pt(a2,r);return `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}`}
+const ZONES=[[70,90,'#5aa9f0'],[90,120,'#4cc073'],[120,130,'#f2cf3a'],[130,140,'#ffa040'],[140,180,'#ff5b5b'],[180,200,'#c56ae0']];
+function gauge(s){
+  let h=`<path d="${arc(Math.PI,0,GC.r)}" stroke="#ffffff22" stroke-width="22" fill="none" stroke-linecap="round"/>`;
+  h+=ZONES.map(([a,b,c])=>`<path d="${arc(ang(a),ang(b),GC.r)}" stroke="${c}" stroke-width="${s&&s>=a&&s<b?22:14}" opacity="${s?(s>=a&&s<b?1:.5):.85}" fill="none"/>`).join('');
+  [90,120,140,180].forEach(v=>{const [x,y]=pt(ang(v),GC.r-26);h+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="#fff" opacity=".7">${v}</text>`});
+  if(s){const a=ang(s),[x1,y1]=pt(a,GC.r-40),[x2,y2]=pt(a,GC.r+2),[cx,cy]=pt(a,GC.r);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="#fff" stroke="${cat(s,0).c}" stroke-width="4"/>`;
+    h+=`<text x="${GC.x}" y="${GC.y-8}" text-anchor="middle" font-size="46" font-weight="600" fill="#fff">${s}</text>`}
+  else h+=`<text x="${GC.x}" y="${GC.y-30}" text-anchor="middle" font-size="15" fill="#fff" opacity=".75">مؤشر الانقباضي</text>`;
+  G.innerHTML=h;
+}
+
+/* ---------- measure page ---------- */
+const at=$('at'),sys=$('sys'),dia=$('dia'),pul=$('pul');
+function tick(){if(!atEdited)at.value=toLocal(new Date());if(!document.activeElement?.closest?.('.med'))renderMeds()}
+at.addEventListener('input',()=>{atEdited=!!at.value});
+function num(el){el.value=el.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').slice(0,3)}
+[sys,dia,pul].forEach(el=>el.addEventListener('input',()=>{num(el);if(el===sys&&el.value.length===3)dia.focus();check()}));
+function check(){
+  const s=+sys.value,d=+dia.value,ok=s>=60&&s<=260&&d>=30&&d<=160&&s>d;
+  $('save').disabled=!ok;gauge(s>=60?s:0);
+  if(ok){const c=cat(s,d);$('cat').innerHTML=`<span class="dot" style="background:${c.c}"></span>${c.l}`}
+  else $('cat').textContent=sys.value&&dia.value?'تحقق من الأرقام':'اكتب القراءة بالأسفل';
+}
+$('save').addEventListener('click',()=>{
+  const r={id:uid(),at:at.value?fromLocal(at.value):Date.now(),sys:+sys.value,dia:+dia.value,pulse:pul.value?+pul.value:null};
+  S.readings.push(r);put('readings',r);
+  const parts=S.meds.map(m=>{const a=afterDose(r,m.id);return a?`بعد ${m.name} بـ ${dur(a.m)}`:null}).filter(Boolean);
+  sys.value=dia.value=pul.value='';document.activeElement?.blur();atEdited=false;tick();check();renderLog();
+  toast('حُفظت القراءة'+(parts.length?'، '+parts.join('، '):''));
+});
+
+function renderMeds(){
+  $('medList').innerHTML=S.meds.map(m=>{
+    const ld=S.doses.filter(x=>x.med===m.id).sort((a,b)=>b.at-a.at)[0];
+    const mins=ld?(Date.now()-ld.at)/60000:null;
+    const st=ld?`آخر جرعة ${rel(ld.at)} ${fTime(ld.at)}${mins<=WIN?'، قبل '+dur(mins):''}`:'لم تسجَّل جرعة بعد';
+    return `<div class="med"><div class="mh"><div class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.6 8.6l4.8 6.8"/></svg></div>
+      <div><b>${esc(m.name)}</b><small class="${ld&&mins<=WIN?'on':''}">${st}</small></div></div>
+      <div class="mrow"><input type="datetime-local" data-t="${esc(m.id)}" value="${toLocal(new Date())}" aria-label="وقت جرعة ${esc(m.name)}"><button data-dose="${esc(m.id)}">سجّل الجرعة</button></div></div>`}).join('');
+}
+$('medList').addEventListener('click',e=>{const b=e.target.closest('[data-dose]');if(!b)return;
+  const v=document.querySelector(`[data-t="${b.dataset.dose}"]`).value;
+  const o={id:uid(),med:b.dataset.dose,at:v?fromLocal(v):Date.now()};
+  S.doses.push(o);put('doses',o);b.blur();renderMeds();renderLog();toast(`سُجّلت جرعة ${medName(o.med)} الساعة ${fTime(o.at)}`)});
+
+/* ---------- log page ---------- */
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b)return;seg=b.dataset.seg;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
+function renderLog(){
+  const rs=[...S.readings].sort((a,b)=>b.at-a.at);
+  if(rs[0]){$('lastV').textContent=`${rs[0].sys}/${rs[0].dia}`;$('lastT').textContent=`${rel(rs[0].at)} ${fTime(rs[0].at)}`}else{$('lastV').textContent='—';$('lastT').textContent=''}
+  const wk=rs.filter(r=>r.at>=Date.now()-7*864e5);
+  if(wk.length){const a=k=>Math.round(wk.reduce((x,r)=>x+r[k],0)/wk.length);$('avgV').textContent=`${a('sys')}/${a('dia')}`;$('avgT').textContent=`من ${wk.length} قراءة`}else{$('avgV').textContent='—';$('avgT').textContent=''}
+  $('cntV').textContent=rs.length;$('cntT').textContent=`${S.doses.length} جرعة`;
+  renderList();draw();
+}
+const trash='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>';
+function groups(items,row){if(!items.length)return '';let h='',k='';items.forEach(it=>{const dk=dayKey(it.at);if(dk!==k){if(k)h+='</div></div>';h+=`<div class="day"><h3>${rel(it.at)}${rel(it.at)==='اليوم'||rel(it.at)==='أمس'?'، '+fDay(it.at):''}</h3><div class="list">`;k=dk}h+=row(it)});return h+'</div></div>'}
+function renderList(){
+  if(seg==='bp'){
+    const rs=[...S.readings].sort((a,b)=>b.at-a.at);
+    $('hist').innerHTML=rs.length?groups(rs,r=>{const c=cat(r.sys,r.dia);
+      const chips=S.meds.map(m=>{const a=afterDose(r,m.id);return a?`<span class="chip on">بعد ${esc(m.name)} بـ ${dur(a.m)}</span>`:''}).join('');
+      return `<div class="rd"><div class="v n">${r.sys}/${r.dia}</div><div><div class="c"><span class="dot" style="background:${c.c}"></span>${c.l}</div><div class="t">${fTime(r.at)}${r.pulse?`، النبض ${r.pulse}`:''}</div></div><button class="del" data-del="readings:${esc(r.id)}" aria-label="حذف">${trash}</button>${chips?`<div class="chips">${chips}</div>`:''}</div>`})
+      :'<div class="empty">لا توجد قراءات بعد. سجّل أول قراءة من تبويب «القياس».</div>';
+  }else{
+    const ds=[...S.doses].sort((a,b)=>b.at-a.at);
+    $('hist').innerHTML=ds.length?groups(ds,d=>`<div class="rd"><div class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.6 8.6l4.8 6.8"/></svg></div><div><div class="c">${esc(medName(d.med))}</div><div class="t">الساعة ${fTime(d.at)}</div></div><button class="del" data-del="doses:${esc(d.id)}" aria-label="حذف">${trash}</button></div>`)
+      :'<div class="empty">لا توجد جرعات مسجلة. سجّلها من أسفل تبويب «القياس».</div>';
+  }
+}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='تأكيد';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.innerHTML=trash}},3000);return}
+  const [col,id]=b.dataset.del.split(':');S[col]=S[col].filter(x=>x.id!==id);del(col,id);renderLog();renderMeds();toast('حُذف')});
+
+const svg=$('chart');
+function draw(){
+  const W=svg.clientWidth;if(!W)return;const H=180,P={l:34,r:12,t:14,b:24};
+  const rs=[...S.readings].sort((a,b)=>a.at-b.at).slice(-20);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(rs.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">يظهر المنحنى بعد قراءتين</text>`;return}
+  const lo=Math.min(55,...rs.map(r=>r.dia))-5,hi=Math.max(150,...rs.map(r=>r.sys))+5;
+  const x=i=>P.l+(W-P.l-P.r)*i/(rs.length-1),y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));
+  const cs=getComputedStyle(document.body);
+  const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${rs.map((r,i)=>x(i)+','+y(r[k])).join(' ')}"/>`+rs.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[k])}" r="3.2" fill="${c}"/>`).join('');
+  const ref=v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${v}</text>`;
+  svg.innerHTML=ref(80)+ref(120)+line('sys',cs.getPropertyValue('--band2'))+line('dia',cs.getPropertyValue('--acc'))+
+    `<text x="${P.l}" y="${H-7}" font-size="11" fill="currentColor" opacity=".6">${fDM(rs[0].at)}</text><text x="${W-P.r}" y="${H-7}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${fDM(rs.at(-1).at)}</text>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* ---------- settings ---------- */
+function fillNames(){['mn1','mn2'].forEach((id,i)=>{if(document.activeElement!==$(id))$(id).value=S.meds[i]?.name||''})}
+let nt;['mn1','mn2'].forEach((id,i)=>$(id).addEventListener('input',e=>{S.meds[i].name=e.target.value.trim()||(i?'الدواء الثاني':'الدواء الأول');renderMeds();renderList();clearTimeout(nt);nt=setTimeout(putMeds,600)}));
+
+/* ---------- Excel export ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+$('xl').addEventListener('click',async()=>{
+  const btn=$('xl');btn.disabled=true;
+  try{
+    await loadXLSX();
+    const hd=['التاريخ','اليوم','الوقت','الانقباضي','الانبساطي','النبض','التصنيف'];
+    S.meds.forEach(m=>hd.push(`وقت آخر جرعة: ${m.name}`,`القياس بعد ${m.name} (ساعة:دقيقة)`,`القياس بعد ${m.name} (ساعات)`));
+    const rows=[hd];
+    [...S.readings].sort((a,b)=>a.at-b.at).forEach(r=>{const row=[fDate(r.at),F({weekday:'long'}).format(r.at),fTime(r.at),r.sys,r.dia,r.pulse??'',cat(r.sys,r.dia).l];
+      S.meds.forEach(m=>{const a=afterDose(r,m.id);row.push(a?`${fDate(a.at)} ${fTime(a.at)}`:'',a?hhmm(a.m):'',a?Math.round(a.m/6)/10:'')});rows.push(row)});
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=hd.map((h,i)=>({wch:i<3?14:i<6?10:i===6?24:22}));
+    const ds=[['التاريخ','اليوم','الوقت','الدواء'],...[...S.doses].sort((a,b)=>a.at-b.at).map(d=>[fDate(d.at),F({weekday:'long'}).format(d.at),fTime(d.at),medName(d.med)])];
+    const ws2=XLSX.utils.aoa_to_sheet(ds);ws2['!cols']=[{wch:14},{wch:12},{wch:12},{wch:22}];
+    const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+    XLSX.utils.book_append_sheet(wb,ws,'قراءات الضغط');XLSX.utils.book_append_sheet(wb,ws2,'سجل الأدوية');
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    const d=new Date(),name=`سجل الضغط ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`;
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const dl=inClaude?await window.claude.use('downloads'):null;
+    if(dl){await dl.save({filename:name,data:blob});toast('جُهّز ملف Excel')}
+    else if(inClaude){toast('التصدير يعمل من النسخة المستقلة للتطبيق')}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('جُهّز ملف Excel')}
+  }catch(e){toast('تعذّر التصدير، تأكد من الاتصال بالإنترنت')}
+  btn.disabled=false;
+});
+
+addEventListener('claude:export',e=>e.detail?.setRows?.('#hist',[...S.readings].sort((a,b)=>b.at-a.at).map(r=>{const o={'التاريخ':fDate(r.at),'الوقت':fTime(r.at),'القراءة':r.sys+'/'+r.dia,'النبض':r.pulse??''};S.meds.forEach(m=>{const a=afterDose(r,m.id);o['بعد '+m.name]=a?dur(a.m):''});return o})));
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+function renderAll(){renderMeds();renderLog()}
+
+fillNames();tick();check();renderAll();route();
+setInterval(tick,30000);
+}
+</script>
+</body>
+</html>
