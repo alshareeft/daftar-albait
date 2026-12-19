@@ -203,9 +203,9 @@ nav a.on{color:var(--band2)}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LK='bp-log-v1',WIN=1440;
-const DEF=[{id:'m1',name:'ترانديت 100 ملغ',sub:'لابيتالول',dose:'حبتان',every:12,days:10},{id:'m2',name:'الدواء الثاني',sub:'',dose:'',every:0,days:0}];
+const DEF=[{id:'m1',name:'ترانديت 100 ملغ',sub:'لابيتالول',dose:'حبتان',every:12,days:10},{id:'m2',name:'أدالات ال ايه 30 ملغ',sub:'نيفيديبين ممتد المفعول',dose:'حبتان',every:24,days:10}];
 const S={readings:[],doses:[],meds:DEF.map(m=>({...m}))};
-function migrate(){if(S.meds[0]&&S.meds[0].name==='الدواء الأول')S.meds[0]={...DEF[0],id:S.meds[0].id};S.meds.forEach((m,i)=>{for(const k of ['sub','dose','every','days'])if(m[k]==null)m[k]=DEF[i]?.[k]??''})}
+function migrate(){if(S.meds[0]&&S.meds[0].name==='الدواء الأول')S.meds[0]={...DEF[0],id:S.meds[0].id};if(S.meds[1]&&S.meds[1].name==='الدواء الثاني'&&!S.meds[1].dose)S.meds[1]={...DEF[1],id:S.meds[1].id};S.meds.forEach((m,i)=>{for(const k of ['sub','dose','every','days'])if(m[k]==null)m[k]=DEF[i]?.[k]??''})}
 let db=null,atEdited=false,seg='bp';
 
 /* ---------- helpers ---------- */
@@ -303,7 +303,7 @@ function renderMeds(){
     const ld=S.doses.filter(x=>x.med===m.id).sort((a,b)=>b.at-a.at)[0];
     const mins=ld?(Date.now()-ld.at)/60000:null;
     const st=ld?`آخر جرعة ${rel(ld.at)} ${fTime(ld.at)}${mins<=WIN?'، قبل '+dur(mins):''}`:'لم تسجَّل جرعة بعد';
-    const plan=[m.sub,m.dose&&m.every?`${m.dose} كل ${m.every} ساعة`:m.dose,m.days?`لمدة ${m.days} أيام`:''].filter(Boolean).join('، ');
+    const plan=[m.sub,m.dose&&m.every?`${m.dose} ${+m.every===24?'مرة يوميا':'كل '+m.every+' ساعة'}`:m.dose,m.days?`لمدة ${m.days} أيام`:''].filter(Boolean).join('، ');
     let nx='',co='';
     if(ld&&+m.every){const n=ld.at+m.every*36e5,left=(n-Date.now())/6e4;nx=left>0?`<div class="nx">الجرعة القادمة ${rel(n)} ${fTime(n)}، بعد ${dur(left)}</div>`:`<div class="nx due">حان موعد الجرعة منذ ${dur(-left)}</div>`}
     if(+m.days){const f=S.doses.filter(x=>x.med===m.id).sort((a,b)=>a.at-b.at)[0];if(f){const d0=new Date(f.at);d0.setHours(0,0,0,0);const dn=Math.floor((Date.now()-d0)/864e5)+1;
