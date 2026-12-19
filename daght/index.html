@@ -66,6 +66,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .pulse{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;background:var(--field);border-radius:16px;padding:6px 6px 6px 14px}
 .pulse span{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
 .pulse input{width:96px;text-align:center;font-size:24px;font-weight:600;border:0;background:var(--card);border-radius:12px;padding:8px}
+.note{margin-top:14px}
+.note label{display:block;font-size:14px;color:var(--mute);margin:0 4px 6px}
+.note textarea{width:100%;border:0;background:var(--field);border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.5;resize:none;min-height:56px}
+.qk{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+.qk button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px;color:var(--mute)}
 .save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;border:0;border-radius:18px;background:var(--band);color:var(--bandink);font-size:19px;font-weight:600;padding:16px;min-height:60px;transition:transform .12s,opacity .2s}
 .save:active{transform:scale(.98)}
 .save:disabled{opacity:.35}
@@ -79,6 +84,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
     </div>
     <p class="unit">ملم زئبق</p>
     <label class="pulse"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>النبض (اختياري)</span><input id="pul" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="—" autocomplete="off" enterkeyhint="done"></label>
+    <div class="note"><label for="note">وصف (اختياري)</label>
+      <textarea id="note" rows="2" placeholder="مثال: بعد نوم ٦ ساعات، قبل الإفطار" enterkeyhint="done"></textarea>
+      <div class="qk" id="qk"></div></div>
     <button class="save" id="save" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>حفظ القراءة</button>
   </div>
 </div>
@@ -149,6 +157,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .rd .v{font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
 .rd .c{font-size:14px;display:flex;align-items:center}
 .rd .t{font-size:13px;color:var(--mute)}
+.rd .nt{font-size:13px;margin-top:2px;color:var(--ink);opacity:.85}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;border-radius:999px;padding:4px 10px;background:var(--field);color:var(--mute)}
 .chip.on{background:light-dark(#e3f3f2,#14302e);color:var(--acc)}
@@ -279,6 +288,9 @@ function gauge(s){
 }
 
 /* ---------- measure page ---------- */
+const QK=['بعد الاستيقاظ','بعد نوم ٦ ساعات','قبل الإفطار','بعد الأكل','بعد مجهود','بعد راحة','صداع أو دوخة'];
+$('qk').innerHTML=QK.map(q=>`<button type="button">${q}</button>`).join('');
+$('qk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=$('note');n.value=(n.value.trim()?n.value.trim()+'، ':'')+b.textContent})
 const at=$('at'),sys=$('sys'),dia=$('dia'),pul=$('pul');
 function tick(){if(!atEdited)at.value=toLocal(new Date());if(!document.activeElement?.closest?.('.med'))renderMeds()}
 at.addEventListener('input',()=>{atEdited=!!at.value});
@@ -291,10 +303,10 @@ function check(){
   else $('cat').textContent=sys.value&&dia.value?'تحقق من الأرقام':'اكتب القراءة بالأسفل';
 }
 $('save').addEventListener('click',()=>{
-  const r={id:uid(),at:at.value?fromLocal(at.value):Date.now(),sys:+sys.value,dia:+dia.value,pulse:pul.value?+pul.value:null};
+  const nv=$('note').value.trim();const r={id:uid(),at:at.value?fromLocal(at.value):Date.now(),sys:+sys.value,dia:+dia.value,pulse:pul.value?+pul.value:null,note:nv||null};
   S.readings.push(r);put('readings',r);
   const parts=S.meds.map(m=>{const a=afterDose(r,m.id);return a?`بعد ${m.name} بـ ${dur(a.m)}`:null}).filter(Boolean);
-  sys.value=dia.value=pul.value='';document.activeElement?.blur();atEdited=false;tick();check();renderLog();
+  sys.value=dia.value=pul.value=$('note').value='';document.activeElement?.blur();atEdited=false;tick();check();renderLog();
   toast('حُفظت القراءة'+(parts.length?'، '+parts.join('، '):''));
 });
 
@@ -334,7 +346,7 @@ function renderList(){
     const rs=[...S.readings].sort((a,b)=>b.at-a.at);
     $('hist').innerHTML=rs.length?groups(rs,r=>{const c=cat(r.sys,r.dia);
       const chips=S.meds.map(m=>{const a=afterDose(r,m.id);return a?`<span class="chip on">بعد ${esc(m.name)} بـ ${dur(a.m)}</span>`:''}).join('');
-      return `<div class="rd"><div class="v n">${r.sys}/${r.dia}</div><div><div class="c"><span class="dot" style="background:${c.c}"></span>${c.l}</div><div class="t">${fTime(r.at)}${r.pulse?`، النبض ${r.pulse}`:''}</div></div><button class="del" data-del="readings:${esc(r.id)}" aria-label="حذف">${trash}</button>${chips?`<div class="chips">${chips}</div>`:''}</div>`})
+      return `<div class="rd"><div class="v n">${r.sys}/${r.dia}</div><div><div class="c"><span class="dot" style="background:${c.c}"></span>${c.l}</div><div class="t">${fTime(r.at)}${r.pulse?`، النبض ${r.pulse}`:''}</div>${r.note?`<div class="nt">${esc(r.note)}</div>`:''}</div><button class="del" data-del="readings:${esc(r.id)}" aria-label="حذف">${trash}</button>${chips?`<div class="chips">${chips}</div>`:''}</div>`})
       :'<div class="empty">لا توجد قراءات بعد. سجّل أول قراءة من تبويب «القياس».</div>';
   }else{
     const ds=[...S.doses].sort((a,b)=>b.at-a.at);
@@ -374,22 +386,31 @@ let nt;$('medSet').addEventListener('input',e=>{const el=e.target,m=S.meds[+el.d
   renderMeds();renderList();clearTimeout(nt);nt=setTimeout(putMeds,600)});
 
 /* ---------- Excel export ---------- */
-function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function exportXL(btn){btn.disabled=true;
   try{
     await loadXLSX();
-    const hd=['التاريخ','اليوم','الوقت','الانقباضي','الانبساطي','النبض','التصنيف'];
-    S.meds.forEach(m=>hd.push(`وقت آخر جرعة: ${m.name}`,`القياس بعد ${m.name} (ساعة:دقيقة)`,`القياس بعد ${m.name} (ساعات)`));
-    const rows=[hd];
-    [...S.readings].sort((a,b)=>a.at-b.at).forEach(r=>{const row=[fDate(r.at),F({weekday:'long'}).format(r.at),fTime(r.at),r.sys,r.dia,r.pulse??'',cat(r.sys,r.dia).l];
-      S.meds.forEach(m=>{const a=afterDose(r,m.id);row.push(a?`${fDate(a.at)} ${fTime(a.at)}`:'',a?hhmm(a.m):'',a?Math.round(a.m/6)/10:'')});rows.push(row)});
-    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=hd.map((h,i)=>({wch:i<3?14:i<6?10:i===6?24:22}));
-    const ds=[['التاريخ','اليوم','الوقت','الدواء'],...[...S.doses].sort((a,b)=>a.at-b.at).map(d=>[fDate(d.at),F({weekday:'long'}).format(d.at),fTime(d.at),medName(d.med)])];
-    const ws2=XLSX.utils.aoa_to_sheet(ds);ws2['!cols']=[{wch:14},{wch:12},{wch:12},{wch:22}];
+    const hd=['التاريخ','اليوم','الوقت','النوع','الانقباضي','الانبساطي','النبض','التصنيف','المدة منذ آخر جرعة','الوصف'];
+    const ev=[...S.readings.map(r=>({k:'r',at:r.at,r})),...S.doses.map(d=>({k:'d',at:d.at,d}))].sort((a,b)=>a.at-b.at);
+    const rows=[hd],kinds=['h'];
+    ev.forEach(e=>{const base=[fDate(e.at),F({weekday:'long'}).format(e.at),fTime(e.at)];
+      if(e.k==='r'){const r=e.r;const after=S.meds.map(m=>{const a=afterDose(r,m.id);return a?`${m.name}: ${dur(a.m)}`:null}).filter(Boolean).join('، ');
+        rows.push([...base,'قياس ضغط',r.sys,r.dia,r.pulse??'',cat(r.sys,r.dia).l,after||'لا جرعة خلال ٢٤ ساعة',r.note||'']);kinds.push('r')}
+      else{const m=S.meds.find(x=>x.id===e.d.med);rows.push([...base,'جرعة دواء','','','','',`أُخذت جرعة ${m?.name||'دواء'}${m?.dose?' ('+m.dose+')':''} الساعة ${fTime(e.at)}`,'']);kinds.push('d')}});
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:12},{wch:10},{wch:10},{wch:12},{wch:10},{wch:10},{wch:8},{wch:24},{wch:48},{wch:34}];
+    ws['!autofilter']={ref:`A1:J${rows.length}`};ws['!freeze']={xSplit:0,ySplit:1};
+    const B={style:'thin',color:{rgb:'E3D9DB'}},BD={top:B,bottom:B,left:B,right:B};
+    const ST={h:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'6E1220'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BD},
+      r:{alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BD},
+      d:{font:{color:{rgb:'0B5F5B'},bold:true},fill:{fgColor:{rgb:'DDF1EF'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BD}};
+    const CC={'طبيعي':'DFF3E4','أعلى من الطبيعي':'FFF4CC','مرتفع، المرحلة الأولى':'FFE3C7','مرتفع، المرحلة الثانية':'FAD4D4','منخفض':'DCEBFB'};
+    rows.forEach((row,i)=>row.forEach((v,j)=>{const ref=XLSX.utils.encode_cell({r:i,c:j});if(!ws[ref])ws[ref]={t:'s',v:''};
+      let st=ST[kinds[i]];if(kinds[i]==='r'&&j===7){st={...st,fill:{fgColor:{rgb:CC[v]||'EBD7F2'}}}}if(kinds[i]==='r'&&(j===8||j===9))st={...st,alignment:{horizontal:'right',vertical:'center',wrapText:true}};
+      if(kinds[i]==='d'&&j===8)st={...st,alignment:{horizontal:'right',vertical:'center',wrapText:true}};ws[ref].s=st}));
     const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
-    XLSX.utils.book_append_sheet(wb,ws,'قراءات الضغط');XLSX.utils.book_append_sheet(wb,ws2,'سجل الأدوية');
-    const bk=[['النوع','المعرف','الوقت','الانقباضي','الانبساطي','النبض','الدواء'],...S.readings.map(r=>['r',r.id,r.at,r.sys,r.dia,r.pulse??'','']),...S.doses.map(d=>['d',d.id,d.at,'','','',d.med]),['m','meds',0,'','','',JSON.stringify(S.meds)]];
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(bk),'نسخة احتياطية');
+    XLSX.utils.book_append_sheet(wb,ws,'سجل الضغط');
+    const bk=[['النوع','المعرف','الوقت','الانقباضي','الانبساطي','النبض','الدواء','الوصف'],...S.readings.map(r=>['r',r.id,r.at,r.sys,r.dia,r.pulse??'','',r.note||'']),...S.doses.map(d=>['d',d.id,d.at,'','','',d.med]),['m','meds',0,'','','',JSON.stringify(S.meds)]];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(bk),'نسخة احتياطية');wb.Workbook.Sheets=[{Hidden:0},{Hidden:1}];
     const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     const d=new Date(),name=`سجل الضغط ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`;
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -406,8 +427,8 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files?.[0];e.targe
     if(!sh){toast('هذا الملف لا يحتوي نسخة احتياطية من التطبيق');return}
     const rows=XLSX.utils.sheet_to_json(sh,{header:1}).slice(1);let nr=0,nd=0;
     const hasR=new Set(S.readings.map(r=>r.id)),hasD=new Set(S.doses.map(d=>d.id));
-    for(const [t,id,at,sy,di,pu,md] of rows){
-      if(t==='r'&&id&&!hasR.has(String(id))){const r={id:String(id),at:+at,sys:+sy,dia:+di,pulse:pu===''||pu==null?null:+pu};if(r.at&&r.sys&&r.dia){S.readings.push(r);put('readings',r);nr++}}
+    for(const [t,id,at,sy,di,pu,md,nt] of rows){
+      if(t==='r'&&id&&!hasR.has(String(id))){const r={id:String(id),at:+at,sys:+sy,dia:+di,pulse:pu===''||pu==null?null:+pu,note:nt?String(nt):null};if(r.at&&r.sys&&r.dia){S.readings.push(r);put('readings',r);nr++}}
       else if(t==='d'&&id&&!hasD.has(String(id))){const d={id:String(id),at:+at,med:String(md)};if(d.at){S.doses.push(d);put('doses',d);nd++}}
       else if(t==='m'){try{const l=JSON.parse(md);if(Array.isArray(l)&&l.length){S.meds=l;migrate();putMeds()}}catch(_){}}
     }
@@ -415,7 +436,7 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files?.[0];e.targe
   }catch(err){toast('تعذّر قراءة الملف')}
 });
 
-addEventListener('claude:export',e=>e.detail?.setRows?.('#hist',[...S.readings].sort((a,b)=>b.at-a.at).map(r=>{const o={'التاريخ':fDate(r.at),'الوقت':fTime(r.at),'القراءة':r.sys+'/'+r.dia,'النبض':r.pulse??''};S.meds.forEach(m=>{const a=afterDose(r,m.id);o['بعد '+m.name]=a?dur(a.m):''});return o})));
+addEventListener('claude:export',e=>e.detail?.setRows?.('#hist',[...S.readings].sort((a,b)=>b.at-a.at).map(r=>{const o={'التاريخ':fDate(r.at),'الوقت':fTime(r.at),'القراءة':r.sys+'/'+r.dia,'النبض':r.pulse??''};S.meds.forEach(m=>{const a=afterDose(r,m.id);o['بعد '+m.name]=a?dur(a.m):''});o['الوصف']=r.note||'';return o})));
 
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
 function renderAll(){renderMeds();renderLog()}
