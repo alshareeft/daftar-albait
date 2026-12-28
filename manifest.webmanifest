@@ -1,18 +1,13 @@
 {
- "id": "./",
  "name": "محرر PDF",
  "short_name": "محرر PDF",
- "description": "توقيع ملفات PDF وتحريرها ومشاركتها",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "./",
- "scope": "./",
+ "start_url": "/",
+ "scope": "/",
  "display": "standalone",
  "background_color": "#eaeef0",
  "theme_color": "#ffffff",
- "launch_handler": {
-  "client_mode": "navigate-new"
- },
  "icons": [
   {
    "src": "icon-192.png",
@@ -32,7 +27,7 @@
   }
  ],
  "share_target": {
-  "action": "share",
+  "action": "/share",
   "method": "POST",
   "enctype": "multipart/form-data",
   "params": {
@@ -40,21 +35,10 @@
     {
      "name": "file",
      "accept": [
-      "application/pdf",
-      ".pdf"
+      "application/pdf"
      ]
     }
    ]
   }
- },
- "file_handlers": [
-  {
-   "action": "./",
-   "accept": {
-    "application/pdf": [
-     ".pdf"
-    ]
-   }
-  }
- ]
+ }
 }
